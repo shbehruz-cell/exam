@@ -1,0 +1,91 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Gender {
+  male
+  female
+
+  @@map("gender")
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  username      String   @unique @db.VarChar(64)
+  first_name    String   @db.VarChar(32)
+  last_name     String   @db.VarChar(32)
+  profile_image String?  @db.VarChar(256)
+  gender        Gender
+  birth_date    DateTime @db.Date
+  password      String   @db.VarChar(128)
+  phone_number  String   @db.VarChar(32)
+
+  user_roles       UserRole[]
+  user_permissions UserPermission[]
+
+  @@map("users")
+}
+
+model Permission {
+  id          Int     @id @default(autoincrement())
+  resource    String  @db.VarChar(32)
+  action      String  @db.VarChar(32)
+  description String?
+
+  role_permissions RolePermission[]
+  user_permissions UserPermission[]
+
+  @@unique([resource, action])
+  @@map("permissions")
+}
+
+model Role {
+  id          Int     @id @default(autoincrement())
+  title       String  @unique @db.VarChar(128)
+  description String?
+
+  user_roles       UserRole[]
+  role_permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model RolePermission {
+  role_id       Int
+  permission_id Int
+
+  role       Role       @relation(fields: [role_id], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+  @@id([role_id, permission_id])
+  @@map("role_permissions")
+}
+
+model UserPermission {
+  user_id       Int
+  permission_id Int
+  is_allowed    Boolean
+
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, permission_id])
+  @@map("user_permissions")
+}
+
+model UserRole {
+  user_id Int
+  role_id Int
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, role_id])
+  @@map("user_roles")
+}
