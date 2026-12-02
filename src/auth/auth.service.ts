@@ -93,7 +93,7 @@ export class AuthService {
 
     return successRes(
         { access_token },
-        'Muvaffaqiyatli',
+        'muvaffaqiyatli',
     );
   }
 }

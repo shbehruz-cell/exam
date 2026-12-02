@@ -89,3 +89,70 @@ model UserRole {
   @@id([user_id, role_id])
   @@map("user_roles")
 }
+
+model Language {
+  id           Int     @id @default(autoincrement())
+  title        String  @unique @db.VarChar(64)
+  native_title String  @unique @db.VarChar(64)
+  short_code   String  @unique @db.VarChar(8)
+  is_rtl       Boolean @default(false)
+
+  parts_of_speech     PartOfSpeech[]
+  property_categories PropertyCategory[]
+
+  @@map("languages")
+}
+
+model PartOfSpeech {
+  id          Int     @id @default(autoincrement())
+  language_id Int
+  title       String  @db.VarChar(64)
+  short_title String? @db.VarChar(16)
+  description String? @db.Text
+  position    Int     @default(1)
+
+  language                Language              @relation(fields: [language_id], references: [id], onDelete: Restrict)
+  pos_property_categories PosPropertyCategory[]
+
+  @@unique([language_id, title])
+  @@map("parts_of_speech")
+}
+
+model PropertyCategory {
+  id                    Int     @id @default(autoincrement())
+  language_id           Int
+  title                 String  @db.VarChar(64)
+  description           String? @db.Text
+  is_mutually_exclusive Boolean @default(false)
+  position              Int     @default(1)
+
+  language                Language              @relation(fields: [language_id], references: [id], onDelete: Restrict)
+  properties              Property[]
+  pos_property_categories PosPropertyCategory[]
+
+  @@unique([language_id, title])
+  @@map("property_categories")
+}
+
+model Property {
+  id          Int     @id @default(autoincrement())
+  categoryId  Int
+  value       String  @db.VarChar(64)
+  description String? @db.Text
+  position    Int     @default(1)
+
+  category PropertyCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@map("properties")
+}
+
+model PosPropertyCategory {
+  part_of_speech_id    Int
+  property_category_id Int
+
+  part_of_speech    PartOfSpeech     @relation(fields: [part_of_speech_id], references: [id], onDelete: Cascade)
+  property_category PropertyCategory @relation(fields: [property_category_id], references: [id], onDelete: Cascade)
+
+  @@id([part_of_speech_id, property_category_id])
+  @@map("pos_property_categories")
+}

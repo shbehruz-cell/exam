@@ -1,6 +1,6 @@
 export function successRes<T>(
     data: T,
-    message: string = 'Success',
+    message: string = 'muvaffaqiyatli',
 ) {
     return {
         success: true,

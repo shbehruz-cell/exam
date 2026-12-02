@@ -22,7 +22,7 @@ export class UsersService {
             omit: {password: true},
         });
 
-        return successRes(user, 'User created successfully');
+        return successRes(user, 'user yaratildi');
     }
 
     async findAll() {
@@ -59,7 +59,7 @@ export class UsersService {
             omit: {password: true},
         });
 
-        return successRes(user, 'User updated successfully');
+        return successRes(user, 'user yangilandi');
     }
 
     async remove(id: number) {
@@ -67,12 +67,12 @@ export class UsersService {
             where: {id},
         });
 
-        return successRes(null, 'User deleted successfully');
+        return successRes(null, 'user ochirildi');
     }
 
     private hashPassword(password: string) {
         if (Buffer.byteLength(password, 'utf8') > 72) {
-            throw new BadRequestException('Password is too long');
+            throw new BadRequestException('parol juda uzun');
         }
 
         return bcrypt.hash(password, 12);
@@ -86,7 +86,7 @@ export class UsersService {
             },
         });
 
-        return successRes(role, 'Role assigned successfully');
+        return successRes(role, 'rol biriktirildi');
     }
 
     async getRoles(id: number) {
@@ -117,7 +117,7 @@ export class UsersService {
             },
         });
 
-        return successRes(null, 'Role removed successfully');
+        return successRes(null, 'rol olib tashlandi');
     }
 
     async assignPermission(id: number, dto: AssignUserPermissionDto) {
@@ -138,7 +138,7 @@ export class UsersService {
             },
         });
 
-        return successRes(permission, 'Permission saved successfully');
+        return successRes(permission, 'ruxsat saqlandi');
     }
 
     async getPermissions(id: number) {
@@ -169,6 +169,6 @@ export class UsersService {
             },
         });
 
-        return successRes(null, 'Permission removed successfully');
+        return successRes(null, 'ruxsat olib tashlandi');
     }
 }

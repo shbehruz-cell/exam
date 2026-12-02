@@ -15,7 +15,7 @@ export class RolesService {
       data: dto,
     });
 
-    return successRes(role, 'Role created successfully');
+    return successRes(role, 'rol yaratildi');
   }
 
   async findAll() {
@@ -38,7 +38,7 @@ export class RolesService {
       data: dto,
     });
 
-    return successRes(role, 'Role updated successfully');
+    return successRes(role, 'rol yangilandi');
   }
 
   async remove(id: number) {
@@ -46,7 +46,7 @@ export class RolesService {
       where: { id },
     });
 
-    return successRes(null, 'Role deleted successfully');
+    return successRes(null, 'rol ochirildi');
   }
 
   async assignPermission(id: number, dto: AssignPermissionDto) {
@@ -57,7 +57,7 @@ export class RolesService {
       },
     });
 
-    return successRes(permission, 'Permission assigned successfully');
+    return successRes(permission, 'ruxsat berildi');
   }
 
   async getPermissions(id: number) {
@@ -83,6 +83,6 @@ export class RolesService {
       },
     });
 
-    return successRes(null, 'Permission removed successfully');
+    return successRes(null, 'ruxsat olib tashlandi');
   }
 }
