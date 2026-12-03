@@ -11,6 +11,10 @@ import { LanguagesModule } from './languages/languages.module';
 import { PartsOfSpeechModule } from './parts-of-speech/parts-of-speech.module';
 import { PropertyCategoriesModule } from './property-categories/property-categories.module';
 import { PropertiesModule } from './properties/properties.module';
+import { DictionariesModule } from './dictionaries/dictionaries.module';
+import { WordsModule } from './words/words.module';
+import { MeaningsModule } from './meanings/meanings.module';
+import { ExamplesModule } from './examples/examples.module';
 
 @Module({
   imports: [
@@ -26,6 +30,10 @@ import { PropertiesModule } from './properties/properties.module';
     PartsOfSpeechModule,
     PropertyCategoriesModule,
     PropertiesModule,
+    DictionariesModule,
+    WordsModule,
+    MeaningsModule,
+    ExamplesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

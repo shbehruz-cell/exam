@@ -43,6 +43,15 @@ export class PartsOfSpeechService {
           if (incompatible) {
             throw new BadRequestException('tili bir xil bolishi kerak');
           }
+          const incompatibleWord = await tx.word.findFirst({
+            where: {
+              part_of_speech_id: id,
+              dictionary: { source_language_id: { not: dto.language_id } },
+            },
+          });
+          if (incompatibleWord) {
+            throw new BadRequestException('tili bir xil bolishi kerak');
+          }
         }
         return tx.partOfSpeech.update({ where: { id }, data: dto });
       },

@@ -99,6 +99,8 @@ model Language {
 
   parts_of_speech     PartOfSpeech[]
   property_categories PropertyCategory[]
+  source_dictionaries Dictionary[]       @relation("DictionarySourceLanguage")
+  target_dictionaries Dictionary[]       @relation("DictionaryTargetLanguage")
 
   @@map("languages")
 }
@@ -113,6 +115,7 @@ model PartOfSpeech {
 
   language                Language              @relation(fields: [language_id], references: [id], onDelete: Restrict)
   pos_property_categories PosPropertyCategory[]
+  words                   Word[]
 
   @@unique([language_id, title])
   @@map("parts_of_speech")
@@ -155,4 +158,72 @@ model PosPropertyCategory {
 
   @@id([part_of_speech_id, property_category_id])
   @@map("pos_property_categories")
+}
+
+enum CefrLevel {
+  a1
+  a2
+  b1
+  b2
+  c1
+  c2
+
+  @@map("cefrLevel")
+}
+
+model Dictionary {
+  id                 Int     @id @default(autoincrement())
+  title              String  @db.VarChar(128)
+  description        String? @db.VarChar
+  source_language_id Int
+  target_language_id Int
+  word_count         Int     @default(0)
+  is_active          Boolean @default(false)
+
+  source_language Language @relation("DictionarySourceLanguage", fields: [source_language_id], references: [id], onDelete: Restrict)
+  target_language Language @relation("DictionaryTargetLanguage", fields: [target_language_id], references: [id], onDelete: Restrict)
+  words           Word[]
+
+  @@map("dictionaries")
+}
+
+model Word {
+  id                Int    @id @default(autoincrement())
+  dictionary_id     Int
+  part_of_speech_id Int
+  value             String @db.VarChar(128)
+  normalized_value  String @db.VarChar(128)
+
+  dictionary     Dictionary   @relation(fields: [dictionary_id], references: [id], onDelete: Restrict)
+  part_of_speech PartOfSpeech @relation(fields: [part_of_speech_id], references: [id], onDelete: Restrict)
+  meanings       Meaning[]
+
+  @@map("words")
+}
+
+model Meaning {
+  id               Int        @id @default(autoincrement())
+  word_id          Int
+  short_value      String?    @db.VarChar(128)
+  value            String     @db.VarChar
+  normalized_value String?    @db.VarChar
+  notes            String?    @db.Text
+  cefr_level       CefrLevel?
+  position         Int        @default(1)
+
+  word     Word      @relation(fields: [word_id], references: [id], onDelete: Restrict)
+  examples Example[]
+
+  @@map("meanings")
+}
+
+model Example {
+  id         Int    @id @default(autoincrement())
+  meaning_id Int
+  value      String @db.Text
+  usage      String @db.VarChar
+
+  meaning Meaning @relation(fields: [meaning_id], references: [id], onDelete: Restrict)
+
+  @@map("examples")
 }
