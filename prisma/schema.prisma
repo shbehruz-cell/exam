@@ -36,7 +36,7 @@ model Permission {
   id          Int     @id @default(autoincrement())
   resource    String  @db.VarChar(32)
   action      String  @db.VarChar(32)
-  description String?
+  description String? @db.VarChar
 
   role_permissions RolePermission[]
   user_permissions UserPermission[]
@@ -48,7 +48,7 @@ model Permission {
 model Role {
   id          Int     @id @default(autoincrement())
   title       String  @unique @db.VarChar(128)
-  description String?
+  description String? @db.VarChar
 
   user_roles       UserRole[]
   role_permissions RolePermission[]
@@ -97,10 +97,11 @@ model Language {
   short_code   String  @unique @db.VarChar(8)
   is_rtl       Boolean @default(false)
 
-  parts_of_speech     PartOfSpeech[]
-  property_categories PropertyCategory[]
-  source_dictionaries Dictionary[]       @relation("DictionarySourceLanguage")
-  target_dictionaries Dictionary[]       @relation("DictionaryTargetLanguage")
+  parts_of_speech          PartOfSpeech[]
+  property_categories      PropertyCategory[]
+  source_dictionaries      Dictionary[]            @relation("DictionarySourceLanguage")
+  target_dictionaries      Dictionary[]            @relation("DictionaryTargetLanguage")
+  pronunciation_categories PronunciationCategory[]
 
   @@map("languages")
 }
@@ -194,9 +195,10 @@ model Word {
   value             String @db.VarChar(128)
   normalized_value  String @db.VarChar(128)
 
-  dictionary     Dictionary   @relation(fields: [dictionary_id], references: [id], onDelete: Restrict)
-  part_of_speech PartOfSpeech @relation(fields: [part_of_speech_id], references: [id], onDelete: Restrict)
+  dictionary     Dictionary      @relation(fields: [dictionary_id], references: [id], onDelete: Restrict)
+  part_of_speech PartOfSpeech    @relation(fields: [part_of_speech_id], references: [id], onDelete: Restrict)
   meanings       Meaning[]
+  pronunciations Pronunciation[]
 
   @@map("words")
 }
@@ -226,4 +228,31 @@ model Example {
   meaning Meaning @relation(fields: [meaning_id], references: [id], onDelete: Restrict)
 
   @@map("examples")
+}
+
+model PronunciationCategory {
+  id          Int     @id @default(autoincrement())
+  language_id Int
+  title       String  @db.VarChar(128)
+  description String? @db.VarChar
+  position    Int     @default(1)
+
+  language       Language        @relation(fields: [language_id], references: [id], onDelete: Restrict)
+  pronunciations Pronunciation[]
+
+  @@unique([language_id, title])
+  @@map("pronunciation_categories")
+}
+
+model Pronunciation {
+  id          Int     @id @default(autoincrement())
+  word_id     Int
+  category_id Int
+  value       String  @db.VarChar(128)
+  audio       String? @db.VarChar(256)
+
+  word     Word                  @relation(fields: [word_id], references: [id], onDelete: Restrict)
+  category PronunciationCategory @relation(fields: [category_id], references: [id], onDelete: Restrict)
+
+  @@map("pronunciations")
 }

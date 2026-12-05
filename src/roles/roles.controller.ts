@@ -1,3 +1,5 @@
+import { IdRangePipe } from '../common/pipes/id-range.pipe';
+import { PrismaExceptionFilter } from '../common/filters/prisma-exception.filter';
 
 import {
   Controller,
@@ -8,6 +10,7 @@ import {
   Param,
   Delete,
   ParseIntPipe,
+  UseFilters,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -27,6 +30,7 @@ import { Permissions } from '../common/decorators/permissions.decorator';
 @ApiBearerAuth()
 @ApiUnauthorizedResponse()
 @ApiForbiddenResponse()
+@UseFilters(PrismaExceptionFilter)
 @Controller('roles')
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}
@@ -48,7 +52,7 @@ export class RolesController {
   @Get(':id')
   @Permissions('roles:read')
   @ApiOkResponse()
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  findOne(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
     return this.rolesService.findOne(id);
   }
 
@@ -56,8 +60,8 @@ export class RolesController {
   @Permissions('roles:update')
   @ApiOkResponse()
   update(
-      @Param('id', ParseIntPipe) id: number,
-      @Body() dto: UpdateRoleDto,
+    @Param('id', ParseIntPipe, IdRangePipe) id: number,
+    @Body() dto: UpdateRoleDto,
   ) {
     return this.rolesService.update(id, dto);
   }
@@ -65,7 +69,7 @@ export class RolesController {
   @Delete(':id')
   @Permissions('roles:delete')
   @ApiOkResponse()
-  remove(@Param('id', ParseIntPipe) id: number) {
+  remove(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
     return this.rolesService.remove(id);
   }
 
@@ -73,8 +77,8 @@ export class RolesController {
   @Permissions('roles:assign-permission')
   @ApiCreatedResponse()
   assignPermission(
-      @Param('id', ParseIntPipe) id: number,
-      @Body() dto: AssignPermissionDto,
+    @Param('id', ParseIntPipe, IdRangePipe) id: number,
+    @Body() dto: AssignPermissionDto,
   ) {
     return this.rolesService.assignPermission(id, dto);
   }
@@ -82,7 +86,7 @@ export class RolesController {
   @Get(':id/permissions')
   @Permissions('roles:read')
   @ApiOkResponse()
-  getPermissions(@Param('id', ParseIntPipe) id: number) {
+  getPermissions(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
     return this.rolesService.getPermissions(id);
   }
 
@@ -90,8 +94,8 @@ export class RolesController {
   @Permissions('roles:assign-permission')
   @ApiOkResponse()
   removePermission(
-      @Param('id', ParseIntPipe) id: number,
-      @Param('permissionId', ParseIntPipe) permissionId: number,
+    @Param('id', ParseIntPipe, IdRangePipe) id: number,
+    @Param('permissionId', ParseIntPipe, IdRangePipe) permissionId: number,
   ) {
     return this.rolesService.removePermission(id, permissionId);
   }

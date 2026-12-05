@@ -16,6 +16,9 @@ import { WordsModule } from './words/words.module';
 import { MeaningsModule } from './meanings/meanings.module';
 import { ExamplesModule } from './examples/examples.module';
 
+import { PronunciationCategoriesModule } from './pronunciation-categories/pronunciation-categories.module';
+import { PronunciationsModule } from './pronunciations/pronunciations.module';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -34,6 +37,8 @@ import { ExamplesModule } from './examples/examples.module';
     WordsModule,
     MeaningsModule,
     ExamplesModule,
+    PronunciationCategoriesModule,
+    PronunciationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

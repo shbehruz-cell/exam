@@ -46,6 +46,15 @@ export class DictionariesService {
           if (incompatible) {
             throw new BadRequestException('tili bir xil bolishi kerak');
           }
+          const incompatiblePronunciation = await tx.pronunciation.findFirst({
+            where: {
+              word: { dictionary_id: id },
+              category: { language_id: { not: dto.source_language_id } },
+            },
+          });
+          if (incompatiblePronunciation) {
+            throw new BadRequestException('tili bir xil bolishi kerak');
+          }
         }
         return tx.dictionary.update({ where: { id }, data: dto });
       },

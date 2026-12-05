@@ -1,3 +1,5 @@
+import { IdRangePipe } from '../common/pipes/id-range.pipe';
+import { PrismaExceptionFilter } from '../common/filters/prisma-exception.filter';
 
 import {
   Controller,
@@ -8,6 +10,7 @@ import {
   Param,
   Delete,
   ParseIntPipe,
+  UseFilters,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -26,11 +29,10 @@ import { Permissions } from '../common/decorators/permissions.decorator';
 @ApiBearerAuth()
 @ApiUnauthorizedResponse()
 @ApiForbiddenResponse()
+@UseFilters(PrismaExceptionFilter)
 @Controller('permissions')
 export class PermissionsController {
-  constructor(
-      private readonly permissionsService: PermissionsService,
-  ) {}
+  constructor(private readonly permissionsService: PermissionsService) {}
 
   @Post()
   @Permissions('permissions:create')
@@ -49,7 +51,7 @@ export class PermissionsController {
   @Get(':id')
   @Permissions('permissions:read')
   @ApiOkResponse()
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  findOne(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
     return this.permissionsService.findOne(id);
   }
 
@@ -57,8 +59,8 @@ export class PermissionsController {
   @Permissions('permissions:update')
   @ApiOkResponse()
   update(
-      @Param('id', ParseIntPipe) id: number,
-      @Body() dto: UpdatePermissionDto,
+    @Param('id', ParseIntPipe, IdRangePipe) id: number,
+    @Body() dto: UpdatePermissionDto,
   ) {
     return this.permissionsService.update(id, dto);
   }
@@ -66,7 +68,7 @@ export class PermissionsController {
   @Delete(':id')
   @Permissions('permissions:delete')
   @ApiOkResponse()
-  remove(@Param('id', ParseIntPipe) id: number) {
+  remove(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
     return this.permissionsService.remove(id);
   }
 }
