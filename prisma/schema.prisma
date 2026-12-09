@@ -26,8 +26,10 @@ model User {
   password      String   @db.VarChar(128)
   phone_number  String   @db.VarChar(32)
 
-  user_roles       UserRole[]
-  user_permissions UserPermission[]
+  user_roles           UserRole[]
+  user_permissions     UserPermission[]
+  word_list_categories WordListCategory[]
+  word_lists           WordList[]
 
   @@map("users")
 }
@@ -195,10 +197,11 @@ model Word {
   value             String @db.VarChar(128)
   normalized_value  String @db.VarChar(128)
 
-  dictionary     Dictionary      @relation(fields: [dictionary_id], references: [id], onDelete: Restrict)
-  part_of_speech PartOfSpeech    @relation(fields: [part_of_speech_id], references: [id], onDelete: Restrict)
-  meanings       Meaning[]
-  pronunciations Pronunciation[]
+  dictionary      Dictionary      @relation(fields: [dictionary_id], references: [id], onDelete: Restrict)
+  part_of_speech  PartOfSpeech    @relation(fields: [part_of_speech_id], references: [id], onDelete: Restrict)
+  meanings        Meaning[]
+  pronunciations  Pronunciation[]
+  word_list_items WordListItem[]
 
   @@map("words")
 }
@@ -255,4 +258,45 @@ model Pronunciation {
   category PronunciationCategory @relation(fields: [category_id], references: [id], onDelete: Restrict)
 
   @@map("pronunciations")
+}
+
+model WordListCategory {
+  id       Int    @id @default(autoincrement())
+  user_id  Int
+  title    String @db.VarChar(64)
+  position Int    @default(1)
+
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  word_lists WordList[]
+
+  @@unique([user_id, title])
+  @@map("word_list_categories")
+}
+
+model WordList {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  category_id Int?
+  title       String   @db.VarChar(128)
+  description String?  @db.VarChar
+  created_at  DateTime @default(now())
+
+  user     User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  category WordListCategory? @relation(fields: [category_id], references: [id], onDelete: SetNull)
+  items    WordListItem[]
+
+  @@unique([user_id, title])
+  @@map("word_lists")
+}
+
+model WordListItem {
+  list_id    Int
+  word_id    Int
+  created_at DateTime @default(now())
+
+  list WordList @relation(fields: [list_id], references: [id], onDelete: Cascade)
+  word Word     @relation(fields: [word_id], references: [id], onDelete: Cascade)
+
+  @@id([list_id, word_id])
+  @@map("word_list_items")
 }

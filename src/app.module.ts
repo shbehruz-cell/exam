@@ -18,6 +18,9 @@ import { ExamplesModule } from './examples/examples.module';
 
 import { PronunciationCategoriesModule } from './pronunciation-categories/pronunciation-categories.module';
 import { PronunciationsModule } from './pronunciations/pronunciations.module';
+import { WordListCategoriesModule } from './word-list-categories/word-list-categories.module';
+import { WordListsModule } from './word-lists/word-lists.module';
+import { WordListItemsModule } from './word-list-items/word-list-items.module';
 
 @Module({
   imports: [
@@ -39,6 +42,9 @@ import { PronunciationsModule } from './pronunciations/pronunciations.module';
     ExamplesModule,
     PronunciationCategoriesModule,
     PronunciationsModule,
+    WordListCategoriesModule,
+    WordListsModule,
+    WordListItemsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
