@@ -3,4 +3,5 @@ import { CreateWordListCategoryDto } from './create-word-list-category.dto';
 
 export class UpdateWordListCategoryDto extends PartialType(
   CreateWordListCategoryDto,
+  { skipNullProperties: false },
 ) {}

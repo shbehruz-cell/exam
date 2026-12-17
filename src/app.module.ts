@@ -21,6 +21,11 @@ import { PronunciationsModule } from './pronunciations/pronunciations.module';
 import { WordListCategoriesModule } from './word-list-categories/word-list-categories.module';
 import { WordListsModule } from './word-lists/word-lists.module';
 import { WordListItemsModule } from './word-list-items/word-list-items.module';
+import { WordProgressModule } from './word-progress/word-progress.module';
+import { SearchHistoryModule } from './search-history/search-history.module';
+import { MeaningRelationsModule } from './meaning-relations/meaning-relations.module';
+import { ProfileModule } from './profile/profile.module';
+import { ExploreModule } from './explore/explore.module';
 
 @Module({
   imports: [
@@ -45,6 +50,11 @@ import { WordListItemsModule } from './word-list-items/word-list-items.module';
     WordListCategoriesModule,
     WordListsModule,
     WordListItemsModule,
+    WordProgressModule,
+    SearchHistoryModule,
+    MeaningRelationsModule,
+    ProfileModule,
+    ExploreModule,
   ],
   controllers: [AppController],
   providers: [AppService],

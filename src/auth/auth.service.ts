@@ -1,5 +1,7 @@
 
 import {
+  HttpException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -10,14 +12,35 @@ import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
 import * as bcrypt from 'bcrypt';
 
+const MAX_ATTEMPTS = 5;
+const LOCK_MINUTES = 15;
+
 @Injectable()
 export class AuthService {
+  private readonly attempts = new Map<
+    string,
+    { count: number; locked_until: number | null }
+  >();
+
   constructor(
       private readonly db: PrismaService,
       private readonly jwtService: JwtService,
   ) {}
 
   async login(dto: LoginDto) {
+    const key = dto.username.toLowerCase();
+    const attempt = this.attempts.get(key);
+
+    if (attempt?.locked_until && attempt.locked_until > Date.now()) {
+      throw new HttpException(
+        {
+          message: 'hisob vaqtincha bloklandi',
+          retry_after: Math.ceil((attempt.locked_until - Date.now()) / 1000),
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const user = await this.db.user.findUnique({
       where: {
         username: dto.username,
@@ -44,18 +67,16 @@ export class AuthService {
       },
     });
 
-    if (!user || Buffer.byteLength(dto.password, 'utf8') > 72) {
-      throw new UnauthorizedException('login yoki parol xato');
+    const isMatch =
+      !!user &&
+      Buffer.byteLength(dto.password, 'utf8') <= 72 &&
+      (await bcrypt.compare(dto.password, user.password));
+
+    if (!user || !isMatch) {
+      this.failAttempt(key);
     }
 
-    const isMatch = await bcrypt.compare(
-        dto.password,
-        user.password,
-    );
-
-    if (!isMatch) {
-      throw new UnauthorizedException('login yoki parol xato');
-    }
+    this.attempts.delete(key);
 
     const roles = user.user_roles.map(
         (item) => item.role.title,
@@ -95,5 +116,30 @@ export class AuthService {
         { access_token },
         'muvaffaqiyatli',
     );
+  }
+
+  private failAttempt(key: string): never {
+    const attempt = this.attempts.get(key);
+    const count = attempt?.locked_until ? 1 : (attempt?.count ?? 0) + 1;
+
+    if (count >= MAX_ATTEMPTS) {
+      this.attempts.set(key, {
+        count: 0,
+        locked_until: Date.now() + LOCK_MINUTES * 60 * 1000,
+      });
+      throw new HttpException(
+        {
+          message: 'hisob vaqtincha bloklandi',
+          retry_after: LOCK_MINUTES * 60,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    this.attempts.set(key, { count, locked_until: null });
+    throw new UnauthorizedException({
+      message: 'login yoki parol xato',
+      attempts_left: MAX_ATTEMPTS - count,
+    });
   }
 }

@@ -1,13 +1,53 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { mkdir, writeFile } from 'fs/promises';
+import { join } from 'path';
 import { PrismaService } from '../config/database/prisma/prisma.service';
 import { successRes } from '../common/utils/success-res';
 import { CreatePronunciationDto } from './dto/create-pronunciation.dto';
 import { UpdatePronunciationDto } from './dto/update-pronunciation.dto';
 import { QueryPronunciationDto } from './dto/query-pronunciation.dto';
 
+export interface IAudioFile {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+}
+
+const AUDIO_TYPES: Record<string, string> = {
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/wave': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/webm': 'webm',
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/aac': 'aac',
+};
+
+export const AUDIO_DIR = join(process.cwd(), 'uploads', 'audio');
+
 @Injectable()
 export class PronunciationsService {
   constructor(private readonly db: PrismaService) {}
+
+  async uploadAudio(file: IAudioFile) {
+    const extension = AUDIO_TYPES[file.mimetype];
+    if (!extension)
+      throw new BadRequestException(
+        'faqat audio fayl yuklash mumkin (mp3, wav, ogg, webm, m4a, aac)',
+      );
+    const name = randomUUID() + '.' + extension;
+    await mkdir(AUDIO_DIR, { recursive: true });
+    await writeFile(join(AUDIO_DIR, name), file.buffer);
+    return successRes(
+      { url: '/uploads/audio/' + name, name: file.originalname },
+      'audio yuklandi',
+    );
+  }
 
   async create(dto: CreatePronunciationDto) {
     const pronunciation = await this.db.$transaction(

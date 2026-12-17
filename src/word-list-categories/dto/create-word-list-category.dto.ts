@@ -6,7 +6,7 @@ import {
   IsString,
   IsNotEmpty,
   MaxLength,
-  IsOptional,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateWordListCategoryDto {
@@ -17,7 +17,7 @@ export class CreateWordListCategoryDto {
   title: string;
 
   @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 2147483647 })
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
   @Min(1)
   @Max(2147483647)

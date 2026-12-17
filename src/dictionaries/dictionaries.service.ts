@@ -14,12 +14,13 @@ export class DictionariesService {
     return successRes(record, 'lugat yaratildi');
   }
 
-  async findAll(query: QueryDictionaryDto) {
+  async findAll(query: QueryDictionaryDto, permissions: string[]) {
+    const canSeeInactive = permissions.includes('dictionaries:update');
     const records = await this.db.dictionary.findMany({
       where: {
         source_language_id: query.source_language_id,
         target_language_id: query.target_language_id,
-        is_active: query.is_active,
+        is_active: canSeeInactive ? query.is_active : true,
       },
       orderBy: { id: 'asc' },
     });

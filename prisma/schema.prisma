@@ -25,11 +25,16 @@ model User {
   birth_date    DateTime @db.Date
   password      String   @db.VarChar(128)
   phone_number  String   @db.VarChar(32)
+  created_at    DateTime @default(now())
 
   user_roles           UserRole[]
   user_permissions     UserPermission[]
   word_list_categories WordListCategory[]
   word_lists           WordList[]
+  word_progress        UserWordProgress[]
+  search_history       SearchHistory[]
+  settings             UserSetting?
+  password_requests    PasswordResetRequest[]
 
   @@map("users")
 }
@@ -186,6 +191,8 @@ model Dictionary {
   source_language Language @relation("DictionarySourceLanguage", fields: [source_language_id], references: [id], onDelete: Restrict)
   target_language Language @relation("DictionaryTargetLanguage", fields: [target_language_id], references: [id], onDelete: Restrict)
   words           Word[]
+  search_history  SearchHistory[]
+  user_settings   UserSetting[]
 
   @@map("dictionaries")
 }
@@ -202,6 +209,8 @@ model Word {
   meanings        Meaning[]
   pronunciations  Pronunciation[]
   word_list_items WordListItem[]
+  progress        UserWordProgress[]
+  relations       MeaningRelation[]
 
   @@map("words")
 }
@@ -218,6 +227,7 @@ model Meaning {
 
   word     Word      @relation(fields: [word_id], references: [id], onDelete: Restrict)
   examples Example[]
+  relations MeaningRelation[]
 
   @@map("meanings")
 }
@@ -299,4 +309,93 @@ model WordListItem {
 
   @@id([list_id, word_id])
   @@map("word_list_items")
+}
+
+enum LearningStatus {
+  learning
+  learned
+
+  @@map("learningStatus")
+}
+
+model UserWordProgress {
+  user_id    Int
+  word_id    Int
+  status     LearningStatus @default(learning)
+  learned_at DateTime?
+  created_at DateTime       @default(now())
+  updated_at DateTime       @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  word Word @relation(fields: [word_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, word_id])
+  @@index([user_id, learned_at])
+  @@map("user_word_progress")
+}
+
+model SearchHistory {
+  id            Int      @id @default(autoincrement())
+  user_id       Int
+  dictionary_id Int
+  query         String   @db.VarChar(128)
+  created_at    DateTime @default(now())
+
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  dictionary Dictionary @relation(fields: [dictionary_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, created_at])
+  @@index([dictionary_id, query])
+  @@map("search_history")
+}
+
+enum ThesaurusRelationType {
+  synonym
+  antonym
+  hyponym
+  hypernym
+  related
+
+  @@map("thesaurusRelationType")
+}
+
+model MeaningRelation {
+  id              Int                   @id @default(autoincrement())
+  meaning_id      Int
+  related_word_id Int
+  type            ThesaurusRelationType
+  created_at      DateTime              @default(now())
+
+  meaning      Meaning @relation(fields: [meaning_id], references: [id], onDelete: Cascade)
+  related_word Word    @relation(fields: [related_word_id], references: [id], onDelete: Cascade)
+
+  @@unique([meaning_id, related_word_id, type])
+  @@map("meaning_relations")
+}
+
+model UserSetting {
+  user_id               Int       @id
+  default_dictionary_id Int?
+  pronunciation         String?   @db.VarChar(32)
+  daily_goal            Int       @default(20)
+  password_changed_at   DateTime?
+  updated_at            DateTime  @updatedAt
+
+  user               User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  default_dictionary Dictionary? @relation(fields: [default_dictionary_id], references: [id], onDelete: SetNull)
+
+  @@map("user_settings")
+}
+
+model PasswordResetRequest {
+  id          Int       @id @default(autoincrement())
+  user_id     Int
+  is_resolved Boolean   @default(false)
+  created_at  DateTime  @default(now())
+  resolved_at DateTime?
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, is_resolved])
+  @@map("password_reset_requests")
 }

@@ -23,6 +23,7 @@ import { CreateDictionaryDto } from './dto/create-dictionary.dto';
 import { UpdateDictionaryDto } from './dto/update-dictionary.dto';
 import { QueryDictionaryDto } from './dto/query-dictionary.dto';
 import { Permissions } from '../common/decorators/permissions.decorator';
+import { UserPermissions } from '../common/decorators/user-permissions.decorator';
 import { IdRangePipe } from '../common/pipes/id-range.pipe';
 import { PrismaExceptionFilter } from '../common/filters/prisma-exception.filter';
 
@@ -45,8 +46,11 @@ export class DictionariesController {
   @Get()
   @Permissions('dictionaries:read')
   @ApiOkResponse()
-  findAll(@Query() query: QueryDictionaryDto) {
-    return this.service.findAll(query);
+  findAll(
+    @Query() query: QueryDictionaryDto,
+    @UserPermissions() permissions: string[],
+  ) {
+    return this.service.findAll(query, permissions);
   }
 
   @Get(':id')

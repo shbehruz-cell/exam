@@ -9,7 +9,11 @@ import {
   ParseIntPipe,
   UseFilters,
   Query,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
   ApiBearerAuth,
@@ -17,6 +21,7 @@ import {
   ApiOkResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiConsumes,
 } from '@nestjs/swagger';
 import { PronunciationsService } from './pronunciations.service';
 import { CreatePronunciationDto } from './dto/create-pronunciation.dto';
@@ -25,6 +30,7 @@ import { QueryPronunciationDto } from './dto/query-pronunciation.dto';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { IdRangePipe } from '../common/pipes/id-range.pipe';
 import { PrismaExceptionFilter } from '../common/filters/prisma-exception.filter';
+import type { IAudioFile } from './pronunciations.service';
 
 @ApiTags('Pronunciations')
 @ApiBearerAuth()
@@ -40,6 +46,18 @@ export class PronunciationsController {
   @ApiCreatedResponse()
   create(@Body() dto: CreatePronunciationDto) {
     return this.service.create(dto);
+  }
+
+  @Post('audio')
+  @Permissions('pronunciations:create')
+  @ApiConsumes('multipart/form-data')
+  @ApiCreatedResponse()
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
+  uploadAudio(@UploadedFile() file?: IAudioFile) {
+    if (!file) throw new BadRequestException('audio fayl tanlanmagan');
+    return this.service.uploadAudio(file);
   }
 
   @Get()
