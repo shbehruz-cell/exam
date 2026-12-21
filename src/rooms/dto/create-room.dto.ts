@@ -49,11 +49,11 @@ export class CreateRoomDto {
   @Max(60)
   round_time?: number;
 
-  @ApiPropertyOptional({ type: 'integer', minimum: 2, maximum: 10 })
+  @ApiPropertyOptional({ type: 'integer', minimum: 2, maximum: 20 })
   @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
   @Min(2)
-  @Max(10)
+  @Max(20)
   max_players?: number;
 
   @ApiPropertyOptional({ minLength: 4, maxLength: 32, nullable: true })
