@@ -77,14 +77,48 @@ export class GamesService {
         throw new NotFoundException('royxat topilmadi');
       }
     }
+    if (query.list_category_id) {
+      const category = await this.db.wordListCategory.findFirst({
+        where: { id: query.list_category_id, user_id: userId },
+        select: { id: true },
+      });
+      if (!category) {
+        throw new NotFoundException('kategoriya topilmadi');
+      }
+    }
+
+    const listItems: Prisma.WordListItemWhereInput[] = [];
+    if (query.list_id) listItems.push({ list_id: query.list_id });
+    if (query.list_category_id) {
+      listItems.push({
+        list: { category_id: query.list_category_id, user_id: userId },
+      });
+    }
+    const progress =
+      query.status === 'new'
+        ? { progress: { none: { user_id: userId } } }
+        : query.status
+          ? { progress: { some: { user_id: userId, status: query.status } } }
+          : {};
 
     const candidates = await this.db.word.findMany({
       where: {
         dictionary_id: query.dictionary_id,
-        meanings: { some: {} },
-        ...(query.list_id
-          ? { word_list_items: { some: { list_id: query.list_id } } }
+        meanings: {
+          some: query.cefr_level ? { cefr_level: query.cefr_level } : {},
+        },
+        ...(query.part_of_speech_id
+          ? { part_of_speech_id: query.part_of_speech_id }
           : {}),
+        ...(query.word_ids ? { id: { in: query.word_ids } } : {}),
+        ...(listItems.length
+          ? {
+              AND: listItems.map((item) => ({
+                word_list_items: { some: item },
+              })),
+            }
+          : {}),
+        ...progress,
       },
       select: { id: true },
     });
