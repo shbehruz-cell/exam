@@ -27,6 +27,9 @@ import { MeaningRelationsModule } from './meaning-relations/meaning-relations.mo
 import { ProfileModule } from './profile/profile.module';
 import { ExploreModule } from './explore/explore.module';
 import { GamesModule } from './games/games.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { FriendsModule } from './friends/friends.module';
+import { RoomsModule } from './rooms/rooms.module';
 
 @Module({
   imports: [
@@ -57,6 +60,9 @@ import { GamesModule } from './games/games.module';
     ProfileModule,
     ExploreModule,
     GamesModule,
+    NotificationsModule,
+    FriendsModule,
+    RoomsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
