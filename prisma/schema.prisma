@@ -35,6 +35,14 @@ model User {
   search_history       SearchHistory[]
   settings             UserSetting?
   password_requests    PasswordResetRequest[]
+  game_results         GameResult[]
+  sent_requests        Friendship[]       @relation("FriendshipRequester")
+  received_requests    Friendship[]       @relation("FriendshipAddressee")
+  notifications        Notification[]     @relation("NotificationUser")
+  sent_notifications   Notification[]     @relation("NotificationActor")
+  owned_rooms          GameRoom[]
+  room_players         GameRoomPlayer[]
+  room_answers         GameRoomAnswer[]
 
   @@map("users")
 }
@@ -193,6 +201,8 @@ model Dictionary {
   words           Word[]
   search_history  SearchHistory[]
   user_settings   UserSetting[]
+  game_results    GameResult[]
+  game_rooms      GameRoom[]
 
   @@map("dictionaries")
 }
@@ -378,6 +388,7 @@ model UserSetting {
   default_dictionary_id Int?
   pronunciation         String?   @db.VarChar(32)
   daily_goal            Int       @default(20)
+  is_private            Boolean   @default(false)
   password_changed_at   DateTime?
   updated_at            DateTime  @updatedAt
 
@@ -398,4 +409,167 @@ model PasswordResetRequest {
 
   @@index([user_id, is_resolved])
   @@map("password_reset_requests")
+}
+
+enum GameType {
+  quiz
+  match
+  spelling
+
+  @@map("gameType")
+}
+
+model GameResult {
+  id            Int      @id @default(autoincrement())
+  user_id       Int
+  dictionary_id Int
+  game          GameType
+  score         Int
+  correct       Int
+  total         Int
+  duration      Int
+  created_at    DateTime @default(now())
+
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  dictionary Dictionary @relation(fields: [dictionary_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, game, score])
+  @@map("game_results")
+}
+
+enum FriendshipStatus {
+  pending
+  accepted
+
+  @@map("friendshipStatus")
+}
+
+model Friendship {
+  id           Int              @id @default(autoincrement())
+  requester_id Int
+  addressee_id Int
+  status       FriendshipStatus @default(pending)
+  created_at   DateTime         @default(now())
+  accepted_at  DateTime?
+
+  requester User @relation("FriendshipRequester", fields: [requester_id], references: [id], onDelete: Cascade)
+  addressee User @relation("FriendshipAddressee", fields: [addressee_id], references: [id], onDelete: Cascade)
+
+  @@unique([requester_id, addressee_id])
+  @@index([addressee_id, status])
+  @@map("friendships")
+}
+
+enum NotificationType {
+  friend_request
+  friend_accepted
+  room_invite
+
+  @@map("notificationType")
+}
+
+model Notification {
+  id         Int              @id @default(autoincrement())
+  user_id    Int
+  actor_id   Int?
+  room_id    Int?
+  type       NotificationType
+  is_read    Boolean          @default(false)
+  created_at DateTime         @default(now())
+
+  user  User      @relation("NotificationUser", fields: [user_id], references: [id], onDelete: Cascade)
+  actor User?     @relation("NotificationActor", fields: [actor_id], references: [id], onDelete: SetNull)
+  room  GameRoom? @relation(fields: [room_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id, is_read])
+  @@map("notifications")
+}
+
+enum RoomGame {
+  race
+  truth
+  duel
+
+  @@map("roomGame")
+}
+
+enum RoomMode {
+  classic
+  fastest
+  survival
+
+  @@map("roomMode")
+}
+
+enum RoomStatus {
+  waiting
+  playing
+  finished
+
+  @@map("roomStatus")
+}
+
+model GameRoom {
+  id               Int        @id @default(autoincrement())
+  code             String     @unique @db.VarChar(8)
+  owner_id         Int
+  dictionary_id    Int
+  game             RoomGame
+  mode             RoomMode   @default(classic)
+  password         String?    @db.VarChar(128)
+  max_players      Int        @default(8)
+  rounds           Int        @default(10)
+  round_time       Int        @default(15)
+  cefr_level       CefrLevel?
+  status           RoomStatus @default(waiting)
+  questions        Json?
+  current_round    Int        @default(0)
+  round_started_at DateTime?
+  round_ended_at   DateTime?
+  created_at       DateTime   @default(now())
+  started_at       DateTime?
+  finished_at      DateTime?
+
+  owner         User             @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  dictionary    Dictionary       @relation(fields: [dictionary_id], references: [id], onDelete: Cascade)
+  players       GameRoomPlayer[]
+  answers       GameRoomAnswer[]
+  notifications Notification[]
+
+  @@index([status, created_at])
+  @@map("game_rooms")
+}
+
+model GameRoomPlayer {
+  id        Int      @id @default(autoincrement())
+  room_id   Int
+  user_id   Int
+  score     Int      @default(0)
+  correct   Int      @default(0)
+  lives     Int      @default(3)
+  joined_at DateTime @default(now())
+  seen_at   DateTime @default(now())
+
+  room GameRoom @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([room_id, user_id])
+  @@map("game_room_players")
+}
+
+model GameRoomAnswer {
+  id         Int      @id @default(autoincrement())
+  room_id    Int
+  user_id    Int
+  round      Int
+  answer     String   @db.VarChar(128)
+  is_correct Boolean
+  points     Int
+  created_at DateTime @default(now())
+
+  room GameRoom @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([room_id, user_id, round])
+  @@map("game_room_answers")
 }

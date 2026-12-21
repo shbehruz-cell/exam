@@ -11,7 +11,7 @@ function dayKey(date: Date) {
   return date.getFullYear() * 10000 + date.getMonth() * 100 + date.getDate();
 }
 
-function calcStreak(dates: Date[]) {
+export function calcStreak(dates: Date[]) {
   const days = new Set(dates.map(dayKey));
   const cursor = new Date();
   cursor.setHours(0, 0, 0, 0);
@@ -65,6 +65,7 @@ export class ProfileService {
         default_dictionary_id: user.settings?.default_dictionary_id ?? null,
         pronunciation: user.settings?.pronunciation ?? null,
         daily_goal: user.settings?.daily_goal ?? DEFAULT_DAILY_GOAL,
+        is_private: user.settings?.is_private ?? false,
         password_changed_at: user.settings?.password_changed_at ?? null,
       },
       stats: {
@@ -92,6 +93,7 @@ export class ProfileService {
         default_dictionary_id: settings.default_dictionary_id,
         pronunciation: settings.pronunciation,
         daily_goal: settings.daily_goal,
+        is_private: settings.is_private,
         password_changed_at: settings.password_changed_at,
       },
       'sozlamalar saqlandi',
