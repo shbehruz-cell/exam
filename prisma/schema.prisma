@@ -35,6 +35,7 @@ model User {
   search_history       SearchHistory[]
   settings             UserSetting?
   password_requests    PasswordResetRequest[]
+  game_results         GameResult[]
 
   @@map("users")
 }
@@ -193,6 +194,7 @@ model Dictionary {
   words           Word[]
   search_history  SearchHistory[]
   user_settings   UserSetting[]
+  game_results    GameResult[]
 
   @@map("dictionaries")
 }
@@ -398,4 +400,30 @@ model PasswordResetRequest {
 
   @@index([user_id, is_resolved])
   @@map("password_reset_requests")
+}
+
+enum GameType {
+  quiz
+  match
+  spelling
+
+  @@map("gameType")
+}
+
+model GameResult {
+  id            Int      @id @default(autoincrement())
+  user_id       Int
+  dictionary_id Int
+  game          GameType
+  score         Int
+  correct       Int
+  total         Int
+  duration      Int
+  created_at    DateTime @default(now())
+
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  dictionary Dictionary @relation(fields: [dictionary_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, game, score])
+  @@map("game_results")
 }
