@@ -388,6 +388,7 @@ model UserSetting {
   default_dictionary_id Int?
   pronunciation         String?   @db.VarChar(32)
   daily_goal            Int       @default(20)
+  is_private            Boolean   @default(false)
   password_changed_at   DateTime?
   updated_at            DateTime  @updatedAt
 

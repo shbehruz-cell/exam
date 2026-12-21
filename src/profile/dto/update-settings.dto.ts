@@ -6,6 +6,7 @@ import {
   IsString,
   MaxLength,
   IsIn,
+  IsBoolean,
   ValidateIf,
 } from 'class-validator';
 
@@ -33,4 +34,9 @@ export class UpdateSettingsDto {
   @IsInt()
   @IsIn([10, 20, 30, 50])
   daily_goal?: number;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsBoolean()
+  is_private?: boolean;
 }

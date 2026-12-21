@@ -8,6 +8,7 @@ import { PrismaService } from '../config/database/prisma/prisma.service';
 import { successRes } from '../common/utils/success-res';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SearchFriendsDto } from './dto/search-friends.dto';
+import { calcStreak } from '../profile/profile.service';
 import { CreateFriendRequestDto } from './dto/create-friend-request.dto';
 
 const userSelect = {
@@ -231,6 +232,125 @@ export class FriendsService {
     }
 
     return successRes({ id: friendId }, 'dostlikdan olib tashlandi');
+  }
+
+  async profile(username: string, userId: number) {
+    const user = await this.db.user.findUnique({
+      where: { username },
+      select: {
+        ...userSelect,
+        created_at: true,
+        settings: { select: { is_private: true } },
+      },
+    });
+    if (!user) {
+      throw new NotFoundException('foydalanuvchi topilmadi');
+    }
+
+    const isMe = user.id === userId;
+    const link = isMe
+      ? null
+      : await this.db.friendship.findFirst({
+          where: between(userId, user.id),
+          select: { id: true, requester_id: true, status: true },
+        });
+    const relation = isMe
+      ? 'me'
+      : !link
+        ? 'none'
+        : link.status === 'accepted'
+          ? 'friend'
+          : link.requester_id === userId
+            ? 'outgoing'
+            : 'incoming';
+    const isPrivate = user.settings?.is_private ?? false;
+    const base = {
+      id: user.id,
+      username: user.username,
+      first_name: user.first_name,
+      last_name: user.last_name,
+      profile_image: user.profile_image,
+      created_at: user.created_at,
+      is_me: isMe,
+      is_private: isPrivate,
+      relation,
+      request_id: link?.id ?? null,
+    };
+    if (isPrivate && !isMe) {
+      return successRes({ ...base, is_visible: false, stats: null });
+    }
+
+    const [progress, listCount, friendCount, rooms, games] = await Promise.all([
+      this.db.userWordProgress.findMany({
+        where: { user_id: user.id, learned_at: { not: null } },
+        select: { learned_at: true },
+      }),
+      this.db.wordList.count({ where: { user_id: user.id } }),
+      this.db.friendship.count({
+        where: {
+          status: 'accepted',
+          OR: [{ requester_id: user.id }, { addressee_id: user.id }],
+        },
+      }),
+      this.db.gameRoom.findMany({
+        where: {
+          status: 'finished',
+          players: { some: { user_id: user.id } },
+        },
+        orderBy: { finished_at: 'desc' },
+        select: {
+          id: true,
+          code: true,
+          game: true,
+          mode: true,
+          finished_at: true,
+          players: {
+            orderBy: [{ score: 'desc' }, { correct: 'desc' }],
+            select: { user_id: true, score: true },
+          },
+        },
+      }),
+      this.db.gameResult.groupBy({
+        by: ['game'],
+        where: { user_id: user.id },
+        _max: { score: true },
+        _count: { _all: true },
+      }),
+    ]);
+    const learnedDates = progress.map((item) => item.learned_at as Date);
+    const played = rooms.map((room) => {
+      const place =
+        room.players.findIndex((player) => player.user_id === user.id) + 1;
+      return {
+        id: room.id,
+        game: room.game,
+        mode: room.mode,
+        finished_at: room.finished_at,
+        place,
+        players: room.players.length,
+        score:
+          room.players.find((player) => player.user_id === user.id)?.score ?? 0,
+      };
+    });
+
+    return successRes({
+      ...base,
+      is_visible: true,
+      stats: {
+        learned_count: learnedDates.length,
+        streak_days: calcStreak(learnedDates),
+        list_count: listCount,
+        friend_count: friendCount,
+        room_games: played.length,
+        room_wins: played.filter((room) => room.place === 1).length,
+        games: games.map((item) => ({
+          game: item.game,
+          best: item._max.score ?? 0,
+          plays: item._count._all,
+        })),
+        recent_rooms: played.slice(0, 5),
+      },
+    });
   }
 
   async isFriend(userId: number, otherId: number) {

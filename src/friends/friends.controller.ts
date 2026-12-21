@@ -51,6 +51,14 @@ export class FriendsController {
     return this.service.search(query, userId);
   }
 
+  @Get('profile/:username')
+  @Permissions('friends:read')
+  @ApiOkResponse()
+  @ApiNotFoundResponse()
+  profile(@Param('username') username: string, @UserId() userId: number) {
+    return this.service.profile(username, userId);
+  }
+
   @Get('requests')
   @Permissions('friends:read')
   @ApiOkResponse()
